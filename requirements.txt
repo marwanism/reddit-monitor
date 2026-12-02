@@ -2,10 +2,4 @@
 # Versions are pinned for reproducible deployments.
 
 discord.py==2.7.1
-playwright==1.62.0
 python-dotenv==1.2.3
-psycopg[binary]==3.3.6
-psycopg-pool==3.3.2
-
-# Optional: only loaded when ENABLE_SUBSCRIPTIONS=1.
-stripe==15.6.1

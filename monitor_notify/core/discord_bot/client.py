@@ -17,7 +17,6 @@ from ..config import (
     ALERT_CLAIM_TIMEOUT_SECONDS,
     ALERT_CONSUMER_BATCH_SIZE,
     CONTAINER_ID,
-    ENABLE_SUBSCRIPTIONS,
 )
 from ..interfaces.discovery import BaseDiscovery
 from ..interfaces.notifier import BaseNotifier
@@ -105,19 +104,5 @@ def create_bot(
             "Registered discovery modules: %s",
             ", ".join(registered_discovery),
         )
-
-    # ------------------------------------------------------------------
-    # Subscriptions (opt-in)
-    # ------------------------------------------------------------------
-
-    if ENABLE_SUBSCRIPTIONS:
-        try:
-            from ..subscriptions.commands import (
-                register_subscription_commands,
-            )
-            register_subscription_commands(bot)
-            logger.info("Registered subscription commands.")
-        except Exception:
-            logger.exception("Failed to register subscription commands.")
 
     return BotRuntime(bot=bot, notifier=notifier, consumer=consumer)

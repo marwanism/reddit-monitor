@@ -132,9 +132,6 @@ def start_health_server(
             return _health_server
         manager = _session_manager
 
-    if manager is None:
-        return None
-
     from .observability.health import start_health_server as _start
 
     server = _start(manager, port=port, host=host)

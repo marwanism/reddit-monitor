@@ -27,16 +27,8 @@ from typing import List, Optional
 import discord
 from discord import app_commands
 
-from ..config import MONITOR_PEER_URLS
-from ..observability.health_aggregator import (
-    ContainerSamples,
-    fetch_all_peers,
-    local_samples,
-)
-from ..observability.reporting import (
-    build_fleet_health_report,
-    build_log_report,
-)
+from ..observability.health_aggregator import ContainerSamples, local_samples
+from ..observability.reporting import build_fleet_health_report, build_log_report
 
 logger = logging.getLogger(__name__)
 
@@ -65,10 +57,7 @@ def _caption(parts: List[str]) -> str:
 def _build_health_brief() -> List[ContainerSamples]:
     """Fetch the local container plus every configured peer, non-blocking
     caller runs this in a thread."""
-    containers: List[ContainerSamples] = [local_samples()]
-    if MONITOR_PEER_URLS:
-        containers.extend(fetch_all_peers(list(MONITOR_PEER_URLS)))
-    return containers
+    return [local_samples()]
 
 
 def _render_brief(containers: List[ContainerSamples]) -> str:

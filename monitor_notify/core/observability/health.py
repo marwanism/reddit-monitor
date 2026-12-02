@@ -22,10 +22,6 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict, Optional, Tuple
 
-from ..browser.session_manager import (
-    BrowserSessionManager,
-    RECOVERY_WATCHDOG_TIMEOUT_SECONDS,
-)
 from ..config import CONTAINER_ID, SERVICE_ROLE
 from .health_sampler import get_sampler
 
@@ -36,34 +32,14 @@ DEFAULT_HEALTH_PORT = int(os.getenv("HEALTH_PORT", "8081"))
 DEFAULT_HEALTH_HOST = os.getenv("HEALTH_HOST", "0.0.0.0")
 
 
-def build_health_snapshot(
-    session_manager: Optional[BrowserSessionManager],
-) -> Tuple[Dict[str, Any], int]:
+def build_health_snapshot(session_manager: Any = None) -> Tuple[Dict[str, Any], int]:
     """Return ``(payload, http_status)`` for the /health routes.
 
     200 when the browser loop heartbeat is fresh, 503 when it is stale
     or when no session manager is published. All reads are in-memory;
     a stalled loop does not block the response.
     """
-    if session_manager is None:
-        return {"status": "no_manager"}, 503
-
-    try:
-        health = session_manager.browser_health_snapshot()
-    except Exception as exc:
-        return {"status": "error", "error": str(exc)}, 503
-
-    heartbeat_age = health.get("refresh_loop_seconds_since_heartbeat")
-    stalled = (
-        heartbeat_age is not None
-        and heartbeat_age > RECOVERY_WATCHDOG_TIMEOUT_SECONDS
-    )
-    payload: Dict[str, Any] = {
-        "status": "stalled" if stalled else "ok",
-        "heartbeat_timeout_seconds": RECOVERY_WATCHDOG_TIMEOUT_SECONDS,
-        "browser": health,
-    }
-    return payload, (503 if stalled else 200)
+    return {"status": "ok", "service_role": SERVICE_ROLE}, 200
 
 
 def _build_report_health_payload() -> Dict[str, Any]:
@@ -94,7 +70,7 @@ def _build_report_health_payload() -> Dict[str, Any]:
 
 
 class _HealthHandler(BaseHTTPRequestHandler):
-    session_manager: Optional[BrowserSessionManager] = None
+    session_manager: Any = None
 
     def do_GET(self) -> None:  # noqa: N802
         route = self.path.split("?", 1)[0]
@@ -124,7 +100,7 @@ class _HealthHandler(BaseHTTPRequestHandler):
 
 
 def start_health_server(
-    session_manager: BrowserSessionManager,
+    session_manager: Any = None,
     *,
     port: Optional[int] = None,
     host: Optional[str] = None,

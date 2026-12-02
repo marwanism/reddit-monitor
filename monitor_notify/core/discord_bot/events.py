@@ -23,7 +23,7 @@ import discord
 from discord import app_commands
 from discord.ext import tasks
 
-from ..config import ALERT_CONSUMER_INTERVAL_SECONDS, ENABLE_SUBSCRIPTIONS
+from ..config import ALERT_CONSUMER_INTERVAL_SECONDS
 from ..notifications.consumer import NotificationConsumer
 
 logger = logging.getLogger(__name__)
@@ -82,17 +82,6 @@ def register_events(
     @bot.event
     async def on_ready() -> None:
         logger.info("Logged in as %s", bot.user)
-
-        if ENABLE_SUBSCRIPTIONS:
-            try:
-                from ..subscriptions.events import (
-                    register_subscription_events_on_ready,
-                )
-                await register_subscription_events_on_ready(bot)
-            except Exception:
-                logger.exception(
-                    "Failed to run subscription startup hooks."
-                )
 
         if not check_updates.is_running():
             check_updates.start()

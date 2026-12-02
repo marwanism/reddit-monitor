@@ -11,7 +11,7 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
-from ..config import DATABASE_BACKEND, SQLITE_PATH, DATABASE_URL
+from ..config import DATABASE_BACKEND, SQLITE_PATH
 from ..models import Notification, Observation, SourceProfile, Watch
 
 
@@ -219,9 +219,6 @@ def build_database() -> Database:
     and returns the appropriate backend. Raises RuntimeError for an
     unknown backend, which should be impossible given config validation.
     """
-    if DATABASE_BACKEND == "postgres":
-        from .postgres import PostgresDatabase
-        return PostgresDatabase(DATABASE_URL)
     if DATABASE_BACKEND == "sqlite":
         from .sqlite import SQLiteDatabase
         return SQLiteDatabase(Path(SQLITE_PATH))
