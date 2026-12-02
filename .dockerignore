@@ -23,6 +23,7 @@ __pycache__/
 htmlcov/
 
 node_modules/
+devvit-feeder/
 
 .git/
 .gitignore

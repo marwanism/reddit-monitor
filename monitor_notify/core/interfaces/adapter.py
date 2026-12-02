@@ -6,9 +6,8 @@ cycles. It is responsible for turning a watch into a stream of
 observations.
 
 The adapter is called from worker threads by the polling engine; it is
-not expected to be async. It may call the shared
-``BrowserSessionManager`` which bridges to Playwright's loop
-internally, so adapters can be written in ordinary synchronous Python.
+not expected to be async. It receives an implementation-provided
+session or client dependency and should keep network calls injectable.
 """
 from __future__ import annotations
 

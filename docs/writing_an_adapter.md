@@ -195,7 +195,7 @@ and WAF recovery so you don't have to.
 
 **Plain HTTPS, no session required** — use `urllib` (the standard
 library). HN's public API, a public RSS feed, a static JSON file. There
-is no reason to route through Playwright for these.
+is no reason to route external network calls through a browser session.
 
 **Plain HTTPS, session required** — use the `CompatSession` facade
 shipped by the framework. It has a requests-like interface and
