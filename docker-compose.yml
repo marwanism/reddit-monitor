@@ -1,0 +1,95 @@
+# Local development topology for a monitor-notify deployment.
+#
+# Brings up the four-process shape that production uses: one Postgres,
+# one Discord container, and two monitor containers that share the
+# `hacker_news` source via a lease. The monitor containers are given
+# different startup delays so they acquire the lease out of phase.
+#
+# Before starting:
+#
+#   1. Set IMPLEMENTATION and DISCORD_TOKEN in the environment (or in a
+#      .env file at the repo root; docker-compose reads it automatically).
+#   2. Run `docker compose build`.
+#
+# Then `docker compose up` and watch the logs:
+#
+#   docker compose logs -f monitor-a
+#   docker compose logs -f monitor-b
+#
+# Both monitors will log their lease acquisition and release. The
+# Discord container will log the alert consumer starting.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: monitor_notify
+      POSTGRES_PASSWORD: monitor_notify
+      POSTGRES_DB: monitor_notify
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U monitor_notify"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  discord:
+    build:
+      context: .
+      dockerfile: services/discord/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SERVICE_ROLE: discord
+      DATABASE_BACKEND: postgres
+      DATABASE_URL: postgresql://monitor_notify:monitor_notify@postgres:5432/monitor_notify
+      DISCORD_TOKEN: ${DISCORD_TOKEN}
+      IMPLEMENTATION: ${IMPLEMENTATION:-_template_watchlist}
+      LOG_LEVEL: INFO
+      MONITOR_PEER_URLS: http://monitor-a:8081,http://monitor-b:8081
+    ports:
+      - "8081:8081"
+    restart: unless-stopped
+
+  monitor-a:
+    build:
+      context: .
+      dockerfile: services/monitor/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SERVICE_ROLE: monitor
+      DATABASE_BACKEND: postgres
+      DATABASE_URL: postgresql://monitor_notify:monitor_notify@postgres:5432/monitor_notify
+      IMPLEMENTATION: ${IMPLEMENTATION:-_template_watchlist}
+      LOG_LEVEL: INFO
+      LEASE_STARTUP_DELAY_SECONDS: "0"
+    expose:
+      - "8081"
+    restart: unless-stopped
+
+  monitor-b:
+    build:
+      context: .
+      dockerfile: services/monitor/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SERVICE_ROLE: monitor
+      DATABASE_BACKEND: postgres
+      DATABASE_URL: postgresql://monitor_notify:monitor_notify@postgres:5432/monitor_notify
+      IMPLEMENTATION: ${IMPLEMENTATION:-_template_watchlist}
+      LOG_LEVEL: INFO
+      # 12 minutes: long enough that the second monitor only attempts to
+      # acquire after the first has settled into its initial cycle.
+      LEASE_STARTUP_DELAY_SECONDS: "720"
+    expose:
+      - "8081"
+    restart: unless-stopped
+
+volumes:
+  pgdata:
