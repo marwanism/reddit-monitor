@@ -1,0 +1,22 @@
+{
+  "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
+  "name": "lead-feeder",
+  "server": { "entry": "dist/server/index.cjs" },
+  "permissions": {
+    "reddit": true,
+    "redis": true,
+    "http": { "domains": ["discord.com"] }
+  },
+  "scheduler": {
+    "tasks": {
+      "tick": { "endpoint": "/internal/scheduler/tick", "cron": "*/5 * * * *" }
+    }
+  },
+  "settings": {
+    "global": {
+      "discordFeederToken": {"type": "string", "label": "Discord Feeder bot token", "isSecret": true},
+      "discordIngestChannelId": {"type": "string", "label": "Ingest channel ID"},
+      "discordConfigChannelId": {"type": "string", "label": "Config channel ID"}
+    }
+  }
+}

@@ -33,3 +33,7 @@ node_modules/
 Thumbs.db
 
 *.zip
+.git
+.venv
+devvit-feeder
+data
